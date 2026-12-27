@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockAI Pro — AI-Powered Stock Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Ambient Background -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-orb orb-1"></div>
+    <div class="aurora-orb orb-2"></div>
+    <div class="aurora-orb orb-3"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <section id="auth-view" class="auth-view">
+    <div class="auth-wrapper">
+      <div class="auth-hero">
+        <div class="brand-mark large">
+          <span class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </span>
+          <span class="brand-text">StockAI <span class="badge-pro">PRO</span></span>
+        </div>
+        <h1>Scan smarter.<br/>Trade with clarity.</h1>
+        <p class="auth-hero-sub">
+          Real-time market signals, custom CSV/Excel screening, PDF-powered AI assistant,
+          persisted watchlists, and weighted-average portfolio tracking — built for speed.
+        </p>
+        <div class="auth-feature-list">
+          <div class="auth-feature"><span class="dot emerald"></span> Automated Bullish / Bearish Signal Scoring</div>
+          <div class="auth-feature"><span class="dot indigo"></span> Hybrid Numeric + Gemini RAG Stock Assistant</div>
+          <div class="auth-feature"><span class="dot cyan"></span> Instant Drag-and-Drop CSV / XLSX / PDF Scanner</div>
+        </div>
+      </div>
+
+      <div class="auth-card glass">
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-auth-tab="login">Sign In</button>
+          <button class="auth-tab" data-auth-tab="signup">Create Account</button>
+          <button class="auth-tab" data-auth-tab="verify">Verify OTP</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form active" novalidate>
+          <h2>Welcome back</h2>
+          <p class="muted">Enter your credentials to access your terminal.</p>
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" placeholder="you@example.com" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+          <button type="submit" class="btn btn-primary full" id="login-btn">
+            <span>Sign In</span>
+          </button>
+          <p class="auth-switch">New here? <a href="#" data-switch-auth="signup">Create an account</a></p>
+        </form>
+
+        <!-- Signup Form -->
+        <form id="signup-form" class="auth-form" novalidate>
+          <h2>Create account</h2>
+          <p class="muted">Get instant access to AI screening &amp; portfolio tools.</p>
+          <div class="field">
+            <label for="signup-username">Full Name</label>
+            <input id="signup-username" type="text" placeholder="Alex Trader" required />
+          </div>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" type="email" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="signup-password">Password</label>
+            <input id="signup-password" type="password" placeholder="Min. 4 characters" required minlength="4" />
+          </div>
+          <button type="submit" class="btn btn-primary full" id="signup-btn">
+            <span>Create Account</span>
+          </button>
+          <p class="auth-switch">Already registered? <a href="#" data-switch-auth="login">Sign in</a></p>
+        </form>
+
+        <!-- Verify OTP Form -->
+        <form id="verify-form" class="auth-form" novalidate>
+          <h2>Verify OTP</h2>
+          <p class="muted">Enter the 6-digit code (printed in backend terminal in dev mode).</p>
+          <div class="field">
+            <label for="verify-email">Email</label>
+            <input id="verify-email" type="email" placeholder="you@example.com" required />
+          </div>
+          <div class="field">
+            <label for="verify-otp">6-Digit OTP</label>
+            <input id="verify-otp" type="text" inputmode="numeric" maxlength="6" placeholder="123456" class="mono otp-input" required />
+          </div>
+          <button type="submit" class="btn btn-primary full" id="verify-btn">
+            <span>Verify Account</span>
+          </button>
+          <p class="auth-switch">Already verified? <a href="#" data-switch-auth="login">Back to Sign In</a></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Scrolling Ticker Tape -->
+    <div class="ticker-bar" aria-label="Live market ticker">
+      <div id="ticker-track" class="ticker-track">
+        <span class="ticker-item muted">Loading market tape…</span>
+      </div>
+    </div>
+
+    <!-- Navbar -->
+    <header class="navbar glass-nav">
+      <div class="nav-left">
+        <button id="sidebar-toggle" class="icon-btn" aria-label="Toggle sidebar" title="Toggle sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-mark">
+          <span class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+          </span>
+          <span class="brand-text">StockAI <span class="badge-pro">PRO</span></span>
+        </div>
+      </div>
+
+      <div class="nav-center">
+        <button id="cmd-trigger" class="cmd-trigger" title="Quick Search (Ctrl+K)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Search stocks, pages, actions…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
+      </div>
+
+      <div class="nav-right">
+        <div id="live-mood-pill" class="live-mood-pill" title="Live Market Sentiment">
+          <span class="pulse-dot"></span>
+          <span id="live-mood-text">LIVE</span>
+        </div>
+
+        <div class="accent-picker" title="Switch Accent Palette">
+          <button class="accent-dot active" data-accent="indigo" style="background:linear-gradient(135deg,#6366f1,#06b6d4)" aria-label="Indigo Cyan"></button>
+          <button class="accent-dot" data-accent="emerald" style="background:linear-gradient(135deg,#10b981,#14b8a6)" aria-label="Emerald Teal"></button>
+          <button class="accent-dot" data-accent="violet" style="background:linear-gradient(135deg,#a855f7,#ec4899)" aria-label="Violet Pink"></button>
+          <button class="accent-dot" data-accent="amber" style="background:linear-gradient(135deg,#f59e0b,#f97316)" aria-label="Amber Coral"></button>
+        </div>
+
+        <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" title="Switch Dark/Light theme">
+          <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
+        </button>
+
+        <div class="notif-wrap">
+          <button id="notif-btn" class="icon-btn" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="notif-badge" class="badge-count hidden">0</span>
+          </button>
+          <div id="notif-dropdown" class="notif-dropdown glass hidden">
+            <div class="notif-head">
+              <strong>Notification Center</strong>
+              <div class="notif-head-actions">
+                <button id="notif-scan" class="link-btn">Scan Now</button>
+                <button id="notif-read-all" class="link-btn">Mark read</button>
+                <button id="notif-clear" class="link-btn danger">Clear</button>
+              </div>
+            </div>
+            <form id="notif-create-form" class="notif-create">
+              <input id="notif-sym-input" type="text" placeholder="Symbol (e.g. INFY)" maxlength="14" />
+              <input id="notif-msg-input" type="text" placeholder="Alert note (e.g. Buy below ₹1850)" required />
+              <button type="submit" class="btn btn-primary btn-sm">+</button>
+            </form>
+            <div class="notif-tabs">
+              <button class="notif-tab active" data-notif-filter="all">All</button>
+              <button class="notif-tab" data-notif-filter="unread">Unread</button>
+            </div>
+            <div id="notif-list" class="notif-list">
+              <div class="notif-empty">No active alerts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="user-pill">
+          <span id="user-avatar" class="avatar">T</span>
+          <span id="user-name" class="user-name">Trader</span>
+        </div>
+
+        <button id="logout-btn" class="btn btn-danger-soft btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="scanner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Market Scanner</span>
+        </button>
+        <button class="nav-item" data-view="watchlist">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Watchlist</span>
+          <span id="sidebar-wl-count" class="nav-count">0</span>
+        </button>
+        <button class="nav-item" data-view="portfolio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Portfolio</span>
+          <span id="sidebar-pf-count" class="nav-count">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-tip glass">
+        <div class="tip-title">AI Quick Ask</div>
+        <p>Press <strong>Ctrl + K</strong> anytime to jump to a stock or ask the AI Assistant.</p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main id="main-content" class="main-content">
+      <!-- ===== DASHBOARD VIEW ===== -->
+      <section id="view-dashboard" class="view active">
+        <div class="page-head">
+          <div>
+            <h1>Market Overview</h1>
+            <p id="dash-subtitle" class="muted">Real-time insights from default NSE market data</p>
+          </div>
+          <div class="head-actions">
+            <select id="dash-limit" class="control">
+              <option value="5">Top 5</option>
+              <option value="10" selected>Top 10</option>
+              <option value="20">Top 20</option>
+            </select>
+            <button id="dash-refresh" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              <span>Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Upload Banner -->
+        <div id="dropzone" class="dropzone glass">
+          <div class="dropzone-left">
+            <div class="dropzone-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div>
+              <strong>Drop CSV, Excel (.xlsx) or PDF here</strong>
+              <p class="muted">Refresh scanner charts instantly with your own stock sheet, or index a PDF for AI Q&amp;A (max 10 MB).</p>
+            </div>
+          </div>
+          <input id="file-input" type="file" accept=".csv,.xlsx,.xls,.pdf" hidden />
+          <button id="file-btn" class="btn btn-primary">Browse File</button>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card glass">
+            <span class="kpi-label">Total Stocks</span>
+            <div id="kpi-total" class="kpi-value mono">—</div>
+            <span id="kpi-source" class="kpi-meta">Source: Default NSE</span>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Average Price</span>
+            <div id="kpi-avg" class="kpi-value mono">—</div>
+            <span id="kpi-median" class="kpi-meta">Median: —</span>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Price Range</span>
+            <div id="kpi-high" class="kpi-value mono">—</div>
+            <span id="kpi-low" class="kpi-meta">Low: —</span>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Market Sentiment</span>
+            <div class="kpi-value-row">
+              <span id="kpi-sentiment" class="kpi-value">—</span>
+              <span id="kpi-breadth-badge" class="signal-pill neutral">0▲ / 0▼</span>
+            </div>
+            <div class="breadth-bar"><div id="breadth-fill" class="breadth-fill" style="width:50%"></div></div>
+            <span id="kpi-volume" class="kpi-meta">Total Vol: —</span>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Volume Distribution</h3>
+              <span class="chip">Donut</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="dash-volume-chart"></canvas>
+            </div>
+          </div>
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Top Stock Prices (₹)</h3>
+              <span class="chip">Bar / Trend</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="dash-price-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Movers Row -->
+        <div class="two-col-grid">
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Top Gainers</h3>
+              <span class="signal-pill bullish">Bullish</span>
+            </div>
+            <div id="top-gainers-list" class="movers-list"></div>
+          </div>
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Top Losers</h3>
+              <span class="signal-pill bearish">Bearish</span>
+            </div>
+            <div id="top-losers-list" class="movers-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MARKET SCANNER VIEW ===== -->
+      <section id="view-scanner" class="view">
+        <div class="page-head">
+          <div>
+            <h1>Market Scanner</h1>
+            <p class="muted">Filter by technical signal, sort by momentum, star to Watchlist, or trade instantly</p>
+          </div>
+          <div class="head-actions">
+            <a id="export-csv-btn" href="/analytics/export/csv" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="card glass">
+          <div class="toolbar">
+            <div id="signal-pills" class="pill-group">
+              <button class="filter-pill active" data-signal="ALL">All</button>
+              <button class="filter-pill" data-signal="BULLISH">Bullish</button>
+              <button class="filter-pill" data-signal="BEARISH">Bearish</button>
+              <button class="filter-pill" data-signal="NEUTRAL">Neutral</button>
+            </div>
+            <div class="toolbar-right">
+              <input id="scanner-search" class="control" type="search" placeholder="Search symbol (TCS, INFY…)" />
+              <select id="scanner-sort" class="control">
+                <option value="none">Sort: Default</option>
+                <option value="change_desc">Change % (High → Low)</option>
+                <option value="price_desc">Price (High → Low)</option>
+                <option value="price_asc">Price (Low → High)</option>
+                <option value="volume_desc">Volume (High → Low)</option>
+                <option value="score_desc">Signal Score</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Open</th>
+                  <th>Close</th>
+                  <th>Change</th>
+                  <th>Volume</th>
+                  <th>Signal</th>
+                  <th>Score</th>
+                  <th>Watch</th>
+                  <th>Trade</th>
+                </tr>
+              </thead>
+              <tbody id="scanner-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== WATCHLIST VIEW ===== -->
+      <section id="view-watchlist" class="view">
+        <div class="page-head">
+          <div>
+            <h1>My Watchlist</h1>
+            <p class="muted">SQLite-persisted favorites with live signal scores and one-click trading</p>
+          </div>
+          <button class="btn btn-primary" data-jump-view="scanner">+ Add from Scanner</button>
+        </div>
+
+        <div id="watchlist-empty" class="card glass empty-state hidden">
+          <p>Your watchlist is empty. Star stocks in the Market Scanner to track them here.</p>
+          <button class="btn btn-primary" data-jump-view="scanner">Explore Market Scanner</button>
+        </div>
+
+        <div id="watchlist-content">
+          <div class="card glass mb-20">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Price</th>
+                    <th>Change</th>
+                    <th>Volume</th>
+                    <th>Signal</th>
+                    <th>Score</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="watchlist-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head">
+              <h3>Watchlist Price Comparison</h3>
+              <span class="chip">Chart.js</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="watchlist-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PORTFOLIO VIEW ===== -->
+      <section id="view-portfolio" class="view">
+        <div class="page-head">
+          <div>
+            <h1>My Portfolio</h1>
+            <p class="muted">Weighted-average cost basis, live P&amp;L analytics, and price action chart</p>
+          </div>
+          <button class="btn btn-primary" data-jump-view="scanner">+ Buy Stocks</button>
+        </div>
+
+        <div class="kpi-grid kpi-3">
+          <div class="kpi-card glass">
+            <span class="kpi-label">Invested Capital</span>
+            <div id="pf-invested" class="kpi-value mono">₹0</div>
+            <span id="pf-count-meta" class="kpi-meta">0 holdings</span>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Current Value</span>
+            <div id="pf-current" class="kpi-value mono">₹0</div>
+            <span class="kpi-meta">Synced with active dataset</span>
+          </div>
+          <div class="kpi-card glass">
+            <span class="kpi-label">Total P&amp;L</span>
+            <div id="pf-pnl" class="kpi-value mono">₹0</div>
+            <span id="pf-pnl-pct" class="kpi-meta">0.00% overall return</span>
+          </div>
+        </div>
+
+        <div id="portfolio-empty" class="card glass empty-state hidden">
+          <p>You don't hold any stocks yet. Buy your first stock from the Market Scanner.</p>
+          <button class="btn btn-primary" data-jump-view="scanner">Buy First Stock</button>
+        </div>
+
+        <div id="portfolio-content">
+          <div class="charts-grid mb-20">
+            <div class="card glass">
+              <div class="card-head">
+                <h3>Allocation Breakdown</h3>
+                <span class="chip">Weight %</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="pf-alloc-chart"></canvas>
+              </div>
+            </div>
+            <div class="card glass candle-card">
+              <div class="card-head">
+                <div>
+                  <h3 id="pf-candle-title">Candlestick Chart</h3>
+                  <div id="pf-ohlc-bar" class="ohlc-bar mono">
+                    <span>O: —</span><span>H: —</span><span>L: —</span><span>C: —</span>
+                  </div>
+                </div>
+                <span class="chip">TradingView OHLC</span>
+              </div>
+              <div id="pf-candle-container" class="candle-box"></div>
+            </div>
+          </div>
+
+          <div class="card glass">
+            <div class="card-head"><h3>Holdings</h3></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th>
+                    <th>Qty</th>
+                    <th>Avg Buy</th>
+                    <th>Current</th>
+                    <th>Value</th>
+                    <th>P&amp;L</th>
+                    <th>Return</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="portfolio-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating AI Assistant -->
+    <button id="chat-fab" class="chat-fab" aria-label="Open AI Stock Assistant" title="AI Stock Assistant">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+
+    <aside id="chat-drawer" class="chat-drawer glass hidden" aria-label="AI Stock Assistant">
+      <div class="chat-head">
+        <div class="chat-title">
+          <span class="status-dot"></span>
+          <span>AI Stock Assistant</span>
+        </div>
+        <button id="chat-close" class="icon-btn sm" aria-label="Close chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="chat-chips">
+        <button class="chat-chip" data-prompt="Market outlook">Market outlook</button>
+        <button class="chat-chip" data-prompt="Analyze INFY">Analyze INFY</button>
+        <button class="chat-chip" data-prompt="Compare TCS and INFY">Compare TCS &amp; INFY</button>
+        <button class="chat-chip" data-prompt="Top gainers">Top gainers</button>
+        <button class="chat-chip" data-prompt="Review my portfolio risk">Portfolio risk</button>
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <div class="msg bot">Hi! I'm your hybrid AI Stock Assistant. Ask about top gainers, highest volume, average price, specific symbols, or any PDF you upload.</div>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" class="control" type="text" placeholder="Ask about stocks, trends, PDFs…" autocomplete="off" />
+        <button type="submit" class="btn btn-primary" id="chat-send">Send</button>
+      </form>
+    </aside>
+  </div>
+
+  <!-- Trade Modal (Buy / Sell) -->
+  <div id="trade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass">
+      <h3 id="trade-title">Trade Stock</h3>
+      <p id="trade-meta" class="muted"></p>
+      <div class="field mt-14">
+        <label for="trade-qty">Quantity</label>
+        <div class="qty-row">
+          <input id="trade-qty" type="number" min="1" value="1" class="mono" />
+          <button id="trade-max-btn" type="button" class="btn btn-secondary hidden">Sell All</button>
+        </div>
+      </div>
+      <div class="trade-estimate">
+        <span>Estimated Value</span>
+        <strong id="trade-est" class="mono">₹0.00</strong>
+      </div>
+      <div class="modal-actions">
+        <button id="trade-cancel" class="btn btn-secondary">Cancel</button>
+        <button id="trade-confirm" class="btn btn-primary">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmd-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="cmd-card glass">
+      <input id="cmd-input" type="text" placeholder="Jump to page or search any stock symbol…" autocomplete="off" />
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
