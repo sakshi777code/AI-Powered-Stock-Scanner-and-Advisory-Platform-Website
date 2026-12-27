@@ -61,13 +61,17 @@ DMART.NS,4280.00,4340.00,4250.00,4322.10,642800
 
 
 def _load_default_dataset():
-    default_path = Path("uploaded_files/default_stocks.csv")
-    if not default_path.exists():
-        default_path.parent.mkdir(parents=True, exist_ok=True)
-        default_path.write_text(DEFAULT_SAMPLE_CSV, encoding="utf-8")
+    base_dir = Path("/tmp/uploaded_files") if os.getenv("VERCEL") else Path("uploaded_files")
+    default_path = base_dir / "default_stocks.csv"
+    try:
+        if not default_path.exists():
+            default_path.parent.mkdir(parents=True, exist_ok=True)
+            default_path.write_text(DEFAULT_SAMPLE_CSV, encoding="utf-8")
+        content = default_path.read_bytes()
+    except OSError:
+        content = DEFAULT_SAMPLE_CSV.encode("utf-8")
 
-    content = default_path.read_bytes()
-    raw_df, numeric_df, cols = parse_csv_excel_to_df(content, str(default_path))
+    raw_df, numeric_df, cols = parse_csv_excel_to_df(content, "default_stocks.csv")
     if numeric_df.empty:
         return
 
@@ -95,7 +99,8 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     _load_default_dataset()
 
-    if not scheduler.running:
+    # Background scheduler runs locally / on Render, not on Vercel serverless
+    if not os.getenv("VERCEL") and not scheduler.running:
         scheduler.add_job(alert_job, "interval", minutes=5, id="stock_alert_job", replace_existing=True)
         scheduler.start()
     yield
