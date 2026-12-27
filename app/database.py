@@ -13,7 +13,8 @@ from sqlalchemy.sql import func
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./stockai.db")
+default_db = "sqlite:////tmp/stockai.db" if os.getenv("VERCEL") else "sqlite:///./stockai.db"
+DATABASE_URL = os.getenv("DATABASE_URL", default_db)
 
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 
